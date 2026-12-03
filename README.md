@@ -305,12 +305,15 @@ Renovate tracks fsdk-containers `main` and bumps the junction ref against
 checks pass, and reverting one is the rollback. The publish workflow stamps the
 `io.projectbluefin.fsdk.version` and `io.projectbluefin.fsdk.ref` image labels
 from the FSDK release that the junctioned commit builds on
-(`scripts/fsdk-pin.sh`). A bare ref bump is complete unless fsdk-containers'
-own FSDK release changes: then update
-`junction-files/fsdk-containers/include/fsdk-version.yml` to the value its
-`just bst` wrapper generates, or the shared runtime layer's key will not
-resolve and `just prepare-parent` fails. fsdk-containers keeps that include
-gitignored, so it is staged into the junction here.
+(`scripts/fsdk-pin.sh`). A bare ref bump is complete, even when
+fsdk-containers' own FSDK release changes: fsdk-containers keeps
+`include/fsdk-version.yml` gitignored while `oci/printing-runtime-layer.bst`
+lists it in `variables:`, so this repository stages a placeholder at
+`junction-files/fsdk-containers/include/fsdk-version.yml` for BuildStream to
+load the junction. Because `oci/printing-runtime-layer.bst` does not expand
+`%{fsdk-version}`, that value is not part of the shared runtime layer's cache
+key and does not need to be updated unless `oci/printing-runtime-layer.bst`
+starts referencing it.
 
 The image's first layer is fsdk-containers' shared printing runtime layer
 (`ghcr.io/projectbluefin/printing-runtime-layer`), so a host that runs several
