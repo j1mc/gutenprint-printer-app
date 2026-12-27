@@ -530,6 +530,7 @@ parts:
     source: .
     make-parameters:
       - LDFLAGS="$LDFLAGS -ljpeg"
+      - SNAP=1
       - VERSION="$VERSION"
     # To find the libraries built in this Snap
     build-environment:
@@ -555,8 +556,8 @@ parts:
       set -eux
       make clean
       VERSION="`craftctl get version`"
-      make -j"8" LDFLAGS="$LDFLAGS -ljpeg" VERSION="$VERSION"
-      make -j"8" install LDFLAGS="$LDFLAGS -ljpeg" VERSION="$VERSION" DESTDIR="$CRAFT_PART_INSTALL"
+      make -j"8" LDFLAGS="$LDFLAGS -ljpeg" SNAP=1 VERSION="$VERSION"
+      make -j"8" install LDFLAGS="$LDFLAGS -ljpeg" SNAP=1 VERSION="$VERSION" DESTDIR="$CRAFT_PART_INSTALL"
       #craftctl default
     build-packages:
       - libusb-1.0-0-dev

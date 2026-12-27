@@ -68,7 +68,7 @@ effect on what was printed.
 
 `Makefile` generates `testpage.pdf` from this project's own `testpage.ps`
 with Ghostscript's `pdfwrite` device and installs it into
-`$(resourcedir)/testpage.pdf` (skipped when `SNAP` is defined):
+`$(resourcedir)/testpage.pdf` (skipped when `SNAP=1`):
 
 ```make
 testpage.pdf:	testpage.ps

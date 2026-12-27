@@ -677,9 +677,10 @@ installed.
 
 You also need Ghostscript to print PDF or PostScript jobs.
 
-The test page is a file named `testpage.pdf`. Generate it from this
-project's `testpage.ps` with Ghostscript, then set the TESTPAGE_DIR
-environment variable to the directory that holds it:
+The test page is a file named `testpage.pdf`. `make install` generates it
+from this project's `testpage.ps` and installs it where the application
+looks by default. To run without installing, generate it with Ghostscript
+and set the TESTPAGE_DIR environment variable to the directory that holds it:
 
 ```
 gs -q -dSAFER -dBATCH -dNOPAUSE -dFIXEDMEDIA -sPAPERSIZE=letter -sDEVICE=pdfwrite -sOutputFile=testpage.pdf testpage.ps

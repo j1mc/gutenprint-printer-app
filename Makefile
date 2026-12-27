@@ -65,7 +65,7 @@ TARGETS		=	gutenprint-printer-app
 GS		?=	gs
 # Snap and Rock builds (SNAP=1) take testpage.pdf from pappl-retrofit and do
 # not include Ghostscript in the gutenprint-printer-app part's build packages.
-ifndef SNAP
+ifneq ($(SNAP),1)
 TESTPAGE	=	testpage.pdf
 endif
 

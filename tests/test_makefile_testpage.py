@@ -4,11 +4,14 @@
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import stat
 import subprocess
 import tempfile
 import unittest
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -120,6 +123,7 @@ def stage_tree(work: Path, gs_script: str) -> tuple[Path, Path, dict[str, str]]:
 
     gs_log = work / "gs.args"
     env = os.environ.copy()
+    env.pop("SNAP", None)
     env["PATH"] = f"{bins}:{env.get('PATH', '')}"
     env["CC"] = str(bins / "cc")
     env["GS_LOG"] = str(gs_log)
@@ -257,6 +261,58 @@ class MakefileTestPageTests(unittest.TestCase):
             self.assertFalse(
                 (dest / "usr/share/gutenprint-printer-app/testpage.ps").exists()
             )
+
+    def test_non_snap_one_env_still_builds_and_installs_testpage_pdf(self):
+        for snap_value in ("/snap/code/123", "0", ""):
+            with self.subTest(SNAP=snap_value):
+                with tempfile.TemporaryDirectory(prefix="gp-make-envsnap-") as tmp:
+                    work = Path(tmp)
+                    src, _, env = stage_tree(work, STUB_GS_OK)
+                    env["SNAP"] = snap_value
+                    dest = work / "dest"
+
+                    run_make(["-j2"], cwd=src, env=env)
+                    self.assertTrue((src / "testpage.pdf").is_file())
+                    run_make(
+                        ["install", f"DESTDIR={dest}", "unitdir="],
+                        cwd=src,
+                        env=env,
+                    )
+                    installed = dest / "usr/share/gutenprint-printer-app/testpage.pdf"
+                    self.assertTrue(installed.is_file())
+                    self.assertEqual(stat.S_IMODE(installed.stat().st_mode), 0o644)
+
+    def test_snap_and_rock_recipes_pass_snap_one(self):
+        for rel_path in ("snap/snapcraft.yaml", "rockcraft.yaml"):
+            with self.subTest(recipe=rel_path):
+                data = yaml.safe_load((ROOT / rel_path).read_text())
+                part = data["parts"]["gutenprint-printer-app"]
+                self.assertIn("SNAP=1", part.get("make-parameters", []))
+
+                make_calls = []
+                for raw_line in part["override-build"].splitlines():
+                    line = raw_line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    tokens = shlex.split(line)
+                    if tokens and tokens[0] == "make" and "clean" not in tokens:
+                        make_calls.append(tokens)
+
+                self.assertGreaterEqual(len(make_calls), 2)
+                self.assertTrue(
+                    any("install" not in call for call in make_calls),
+                    f"{rel_path}: missing make build call",
+                )
+                self.assertTrue(
+                    any("install" in call for call in make_calls),
+                    f"{rel_path}: missing make install call",
+                )
+                for call in make_calls:
+                    self.assertIn(
+                        "SNAP=1",
+                        call,
+                        f"{rel_path}: make invocation missing SNAP=1: {call}",
+                    )
 
     def test_container_build_does_not_install_testpage_twice(self):
         app_bst = (ROOT / "elements/printer-app/application.bst").read_text()
