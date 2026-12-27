@@ -38,8 +38,9 @@ podman image exists "$image" || fail "image $image is not loaded; build it first
 
 printf 'Verifying the test page in %s (no printer involved)\n' "$image"
 
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 pdf=/usr/share/gutenprint-printer-app/testpage.pdf
-ps=/usr/share/gutenprint-printer-app/testpage.ps
+ps="$repo_root/testpage.ps"
 legacy=/usr/share/legacy-printer-app/testpage.pdf
 
 work="$(mktemp -d)"
@@ -52,8 +53,9 @@ trap cleanup EXIT
 
 podman cp "$ctr:$pdf" "$work/testpage.pdf" 2>/dev/null \
   || fail "$pdf is missing; PAPPL would log 'Test page ... not found'"
-podman cp "$ctr:$ps" "$work/testpage.ps" 2>/dev/null \
+test -f "$ps" \
   || fail "$ps (the PostScript source of the test page) is missing"
+cp "$ps" "$work/testpage.ps"
 podman cp "$ctr:/usr/bin/gutenprint-printer-app" "$work/app"
 cd "$work"
 

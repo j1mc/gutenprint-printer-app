@@ -62,6 +62,12 @@ LIBS		+=	`pkg-config --libs pappl` `cups-config --image --libs` `pkg-config --li
 # Targets...
 OBJS		=	gutenprint-printer-app.o
 TARGETS		=	gutenprint-printer-app
+GS		?=	gs
+# Snap and Rock builds (SNAP=1) take testpage.pdf from pappl-retrofit and do
+# not include Ghostscript in the gutenprint-printer-app part's build packages.
+ifndef SNAP
+TESTPAGE	=	testpage.pdf
+endif
 
 
 # General build rules...
@@ -71,12 +77,14 @@ TARGETS		=	gutenprint-printer-app
 
 
 # Targets...
-all:		$(TARGETS)
+.PHONY:		all clean install
+
+all:		$(TARGETS) $(TESTPAGE)
 
 clean:
-	rm -f $(TARGETS) $(OBJS)
+	rm -f $(TARGETS) $(OBJS) testpage.pdf testpage.pdf.tmp
 
-install:	$(TARGETS)
+install:	$(TARGETS) $(TESTPAGE)
 	mkdir -p $(bindir)
 	cp $(TARGETS) $(bindir)
 	mkdir -p $(mandir)/man1
@@ -85,7 +93,9 @@ install:	$(TARGETS)
 	mkdir -p $(statedir)/ppd
 	mkdir -p $(spooldir)
 	mkdir -p $(resourcedir)
-	cp testpage.ps $(resourcedir)
+ifdef TESTPAGE
+	install -m 0644 $(TESTPAGE) $(resourcedir)/$(TESTPAGE)
+endif
 	if test "x$(cupsserverbin)" != x && [ -d $(cupsserverbin) ]; then \
 	  mkdir -p $(libdir); \
 	  touch $(serverbin) 2> /dev/null || :; \
@@ -103,5 +113,11 @@ install:	$(TARGETS)
 
 gutenprint-printer-app:	$(OBJS)
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBS)
+
+# testpage.ps sizes itself from the device page, so pin the US Letter
+# geometry its %%BoundingBox declares instead of Ghostscript's default.
+testpage.pdf:	testpage.ps
+	rm -f $@.tmp
+	$(GS) -q -dSAFER -dBATCH -dNOPAUSE -dFIXEDMEDIA -sPAPERSIZE=letter -sDEVICE=pdfwrite -sOutputFile=$@.tmp $< && test -s $@.tmp && mv -f $@.tmp $@ || { rm -f $@.tmp; exit 1; }
 
 $(OBJS):	Makefile

@@ -35,19 +35,12 @@ nothing, and the queue reports the failure only then.
 
 ## Why the PDF has to be generated
 
-The source tree ships the test page as PostScript, `testpage.ps`, and
-`make install` copies it into the resource directory (Makefile:88):
+The source tree ships the test page as PostScript, `testpage.ps`, while the
+application opens `testpage.pdf`, so the build has to convert it.
 
-```make
-resourcedir = $(prefix)/share/gutenprint-printer-app
-...
-cp testpage.ps $(resourcedir)
-```
-
-The application prints the PDF, so something has to produce it.
-
-The Rockcraft/Snap recipes this fork inherited borrowed one instead: their
-`pappl-retrofit` part ran
+Upstream's `Makefile` originally copied `testpage.ps` directly into the
+resource directory and the Rockcraft/Snap recipes this fork inherited borrowed
+a PDF instead: their `pappl-retrofit` part ran
 
 ```yaml
 organize:
@@ -71,19 +64,22 @@ different paper size, pointing users at the wrong issue tracker - while the
 project's own `testpage.ps` sat unread beside it. Editing `testpage.ps` had no
 effect on what was printed.
 
-## What the OCI image does
+## What `Makefile` and the OCI image do
 
-`elements/printer-app/runtime-files.bst` generates the PDF from this
-project's own `testpage.ps` at build time, with the shared printing base's
-Ghostscript `pdfwrite` device, and installs it where the application looks:
+`Makefile` generates `testpage.pdf` from this project's own `testpage.ps`
+with Ghostscript's `pdfwrite` device and installs it into
+`$(resourcedir)/testpage.pdf` (skipped when `SNAP` is defined):
 
-```yaml
-gs -q -dSAFER -dBATCH -dNOPAUSE -dFIXEDMEDIA -sPAPERSIZE=letter \
-  -sDEVICE=pdfwrite -sOutputFile=testpage.pdf testpage.ps
-test -s testpage.pdf
-install -D -m 0644 testpage.pdf \
-  "%{install-root}/usr/share/gutenprint-printer-app/testpage.pdf"
+```make
+testpage.pdf:	testpage.ps
+	rm -f $@.tmp
+	$(GS) -q -dSAFER -dBATCH -dNOPAUSE -dFIXEDMEDIA -sPAPERSIZE=letter -sDEVICE=pdfwrite -sOutputFile=$@.tmp $< && test -s $@.tmp && mv -f $@.tmp $@ || { rm -f $@.tmp; exit 1; }
 ```
+
+`elements/printer-app/application.bst` runs `make` and `make install` against
+the shared printing base (which provides Ghostscript), so both source installs
+and the OCI image get `/usr/share/gutenprint-printer-app/testpage.pdf` from
+that single rule.
 
 The container entrypoint exports `TESTPAGE_DIR=/usr/share/gutenprint-printer-app`.
 `elements/oci/gutenprint-printer-app.bst` removes
