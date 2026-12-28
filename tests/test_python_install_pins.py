@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*(?:\[[A-Za-z0-9,._-]+\])?==[A-Za-z0-9][A-Za-z0-9.!+_-]*")
 VCS_PIN = re.compile(r"git\+https://[^@\s]+@[0-9a-f]{40}")
 INSTALL = re.compile(
-    r"(?:^|[;&|]\s*)\s*(?:sudo\s+)?"
+    r"(?:^|[;&|]\s*)\s*(?:(?:if|elif|then|else|while|until|do|!)\s+)*(?:sudo\s+)?"
     r"(?:pip3?|python(?:3(?:\.\d+)?)?\s+-m\s+pip)\s+"
     r"(?:(?:--disable-pip-version-check|--no-input)\s+)*install\s+"
 )
@@ -200,6 +200,7 @@ class PythonInstallPinTests(unittest.TestCase):
                 f"pip install {vcs} --no-deps --no-build-isolation",
                 "pip install --no-build-isolation --no-deps -r vcs.txt",
                 "pip install -r nested-vcs.txt --no-build-isolation --no-deps",
+                f"if pip install --no-build-isolation --no-deps {vcs}; then",
                 "# pip install unpinned",
                 "echo 'pip install unpinned'",
             ):
@@ -221,6 +222,9 @@ class PythonInstallPinTests(unittest.TestCase):
                 "pip install --no-deps " + vcs,
                 "pip install --no-build-isolation " + vcs,
                 "pip install -r vcs.txt",
+                f"if pip install --quiet {vcs}; then",
+                "if ! pip install pyyaml; then",
+                "then pip install pyyaml",
                 "pip install --no-deps -r nested-vcs.txt",
                 "pip install --requirement=vcs.txt --no-build-isolation",
                 f"pip install {vcs} && pip install --no-build-isolation --no-deps pyyaml==6.0.3",

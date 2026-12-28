@@ -35,6 +35,7 @@ validate:
     tests/entrypoint-supervisor.sh
     tests/workflow-signing-identity.sh
     tests/runtime-parent.sh
+    tests/sbom.sh
     just bst show --deps all oci/gutenprint-printer-app.bst
 
 fetch:
@@ -151,7 +152,20 @@ sbom:
         -e GIT_SHA="$git_sha" \
         "{{ bst2_image }}" \
         bash -c '
-          pip install --quiet --no-build-isolation --no-deps git+https://gitlab.com/BuildStream/buildstream-sbom.git@0706fec3bedf6f73bd9d2fed32c2aed585feef8d
+          set -euo pipefail
+          installed=0
+          for attempt in 1 2 3; do
+            if pip install --quiet --no-build-isolation --no-deps git+https://gitlab.com/BuildStream/buildstream-sbom.git@0706fec3bedf6f73bd9d2fed32c2aed585feef8d; then
+              installed=1
+              break
+            fi
+            echo "buildstream-sbom install failed (attempt ${attempt}/3)" >&2
+            if [[ "$attempt" -lt 3 ]]; then sleep 5; fi
+          done
+          if [[ "$installed" != 1 ]]; then
+            echo "buildstream-sbom installation failed after 3 attempts" >&2
+            exit 1
+          fi
           buildstream-sbom oci/gutenprint-printer-app.bst \
               --spdx-name gutenprint-printer-app \
               --spdx-namespace "https://github.com/projectbluefin/gutenprint-printer-app/sbom/${GIT_SHA}" \

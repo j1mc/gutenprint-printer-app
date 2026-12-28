@@ -27,8 +27,26 @@ cosign verify \
   --certificate-identity https://github.com/projectbluefin/fsdk-containers/.github/workflows/printing-runtime-layer.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com "$ref" >/dev/null
 tmp="$(mktemp -d "${PWD}/.runtime-parent.XXXXXX")"
-trap 'rm -rf "$tmp"' EXIT
-skopeo copy --preserve-digests "docker://${ref}" "oci:${tmp}:layer"
-touch "$tmp/.gitkeep"
+trap 'chmod -R u+rwX "$tmp" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+# Retry only the download copy so a transient registry blip does not repeat
+# the bounded wait above for an unpublished tag.
+copy_delay="${RUNTIME_PARENT_COPY_DELAY:-5}"
+copied=0
+for attempt in 1 2 3; do
+  chmod -R u+rwX "${tmp}/layout" 2>/dev/null || true
+  rm -rf "${tmp}/layout"
+  mkdir -p "${tmp}/layout"
+  if skopeo copy --preserve-digests "docker://${ref}" "oci:${tmp}/layout:layer"; then
+    copied=1
+    break
+  fi
+  echo "Runtime layer copy failed (attempt ${attempt}/3)" >&2
+  if [[ "$attempt" -lt 3 ]]; then sleep "$copy_delay"; fi
+done
+if [[ "$copied" != 1 ]]; then
+  echo "Runtime layer copy failed after 3 attempts" >&2
+  exit 1
+fi
+touch "${tmp}/layout/.gitkeep"
 rm -rf runtime-parent
-mv "$tmp" runtime-parent
+mv "${tmp}/layout" runtime-parent
