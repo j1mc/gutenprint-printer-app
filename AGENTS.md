@@ -16,7 +16,8 @@ only the OCI appliance is maintained here. See `README.md` and `tests/README.md`
   `tests/source-pins.sh`, `tests/entrypoint-validation.sh`,
   `tests/entrypoint-supervisor.sh`, `tests/workflow-signing-identity.sh`,
   `tests/runtime-parent.sh`, BuildStream graph); the merge queue builds the
-  native x86_64 and aarch64 images and runs `just verify` (real socket print).
+  native x86_64 and aarch64 images and runs `just verify` (`just validate` plus
+  the built-image and real socket print checks).
 - **Scorecard** (`.github/workflows/scorecard.yml`): OpenSSF Scorecard.
 - **`license-audit.yml`**: unit tests for `scripts/audit-oci-licenses.py`.
 

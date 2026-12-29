@@ -81,8 +81,7 @@ verify-entrypoint-validation:
     tests/entrypoint-supervisor.sh
 
 verify:
-    tests/entrypoint-validation.sh
-    tests/entrypoint-supervisor.sh
+    just validate
     just build
     just check-shared-layer
     tests/image-metadata.sh
